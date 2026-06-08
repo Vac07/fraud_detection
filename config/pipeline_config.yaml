@@ -1,0 +1,114 @@
+job_name: fraud_detection_full_pipeline
+description: "End-to-end fraud detection pipeline: Bronze → Silver → Gold → ML → Dashboard"
+max_concurrent_runs: 1
+schedule:
+  quartz_cron_expression: "0 0 2 * * ?"   # Daily at 02:00 UTC
+  timezone_id: "Asia/Kolkata"
+
+job_clusters:
+  - job_cluster_key: fraud_cluster
+    new_cluster:
+      spark_version: "14.3.x-ml-scala2.12"
+      node_type_id: "Standard_DS3_v2"
+      num_workers: 2
+      spark_conf:
+        spark.databricks.delta.preview.enabled: "true"
+        spark.sql.adaptive.enabled: "true"
+      libraries:
+        - pypi:
+            package: xgboost==2.0.3
+        - pypi:
+            package: shap==0.44.1
+        - pypi:
+            package: imbalanced-learn==0.12.3
+
+tasks:
+  - task_key: generate_raw_data
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/01_bronze/01_generate_raw_dataset
+    timeout_seconds: 1800
+
+  - task_key: bronze_ingestion
+    depends_on:
+      - task_key: generate_raw_data
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/01_bronze/02_bronze_ingestion
+    timeout_seconds: 1800
+
+  - task_key: silver_cleaning
+    depends_on:
+      - task_key: bronze_ingestion
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/02_silver/01_silver_cleaning
+    timeout_seconds: 2400
+
+  - task_key: silver_features
+    depends_on:
+      - task_key: silver_cleaning
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/02_silver/02_silver_feature_engineering
+    timeout_seconds: 3600
+
+  - task_key: gold_aggregations
+    depends_on:
+      - task_key: silver_features
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/03_gold/01_gold_aggregations
+    timeout_seconds: 1800
+
+  - task_key: gold_fraud_summary
+    depends_on:
+      - task_key: silver_features
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/03_gold/02_gold_fraud_summary
+    timeout_seconds: 1800
+
+  - task_key: ml_training
+    depends_on:
+      - task_key: silver_features
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/04_ml/01_model_training
+    timeout_seconds: 7200
+
+  - task_key: ml_evaluation
+    depends_on:
+      - task_key: ml_training
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/04_ml/02_model_evaluation
+    timeout_seconds: 1800
+
+  - task_key: shap_explainability
+    depends_on:
+      - task_key: ml_training
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/04_ml/03_shap_explainability
+    timeout_seconds: 3600
+
+  - task_key: batch_inference
+    depends_on:
+      - task_key: ml_training
+      - task_key: silver_features
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/04_ml/04_batch_inference
+    timeout_seconds: 3600
+
+  - task_key: dashboard_views
+    depends_on:
+      - task_key: batch_inference
+      - task_key: shap_explainability
+      - task_key: gold_aggregations
+      - task_key: gold_fraud_summary
+    job_cluster_key: fraud_cluster
+    notebook_task:
+      notebook_path: /Workspace/fraud-detection/notebooks/05_dashboard/01_dashboard_queries
+    timeout_seconds: 900

@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+.env
+
+# Jupyter / Databricks
+.ipynb_checkpoints/
+*.ipynb
+
+# Data files (never commit real data)
+data/raw/
+data/processed/
+*.csv
+*.parquet
+*.json
+!data/sample/sample_transactions.csv
+!config/*.json
+
+# MLflow artifacts
+mlruns/
+mlartifacts/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Secrets
+*.pem
+*.key
+databricks.cfg
+.databrickscfg

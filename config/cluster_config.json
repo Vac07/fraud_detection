@@ -1,0 +1,20 @@
+{
+  "cluster_name": "fraud-detection-cluster",
+  "spark_version": "14.3.x-ml-scala2.12",
+  "node_type_id": "Standard_DS3_v2",
+  "num_workers": 2,
+  "autotermination_minutes": 60,
+  "spark_conf": {
+    "spark.databricks.delta.preview.enabled": "true",
+    "spark.sql.adaptive.enabled": "true",
+    "spark.sql.adaptive.coalescePartitions.enabled": "true"
+  },
+  "libraries": [
+    { "pypi": { "package": "xgboost==2.0.3" } },
+    { "pypi": { "package": "shap==0.44.1" } },
+    { "pypi": { "package": "imbalanced-learn==0.12.3" } }
+  ],
+  "spark_env_vars": {
+    "PYSPARK_PYTHON": "/databricks/python3/bin/python3"
+  }
+}

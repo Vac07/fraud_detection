@@ -1,0 +1,41 @@
+catalog: fraud_detection
+
+schemas:
+  bronze:  bronze
+  silver:  silver
+  gold:    gold
+  ml:      ml_results
+
+tables:
+  bronze:
+    raw_transactions: fraud_detection.bronze.raw_transactions
+
+  silver:
+    transactions_clean:    fraud_detection.silver.transactions_clean
+    transactions_features: fraud_detection.silver.transactions_features
+
+  gold:
+    fraud_by_category:       fraud_detection.gold.fraud_by_category
+    fraud_by_hour:           fraud_detection.gold.fraud_by_hour
+    fraud_by_merchant_cat:   fraud_detection.gold.fraud_by_merchant_category
+    daily_summary:           fraud_detection.gold.daily_summary
+    high_risk_users:         fraud_detection.gold.high_risk_users
+    merchant_risk_scores:    fraud_detection.gold.merchant_risk_scores
+
+  ml:
+    fraud_predictions:  fraud_detection.ml_results.fraud_predictions
+    shap_values:        fraud_detection.ml_results.shap_values
+
+  views:
+    vw_kpi_summary:      fraud_detection.gold.vw_kpi_summary
+    vw_24h_trend:        fraud_detection.gold.vw_24h_trend
+    vw_fraud_by_category: fraud_detection.gold.vw_fraud_by_category
+    vw_high_risk_alerts: fraud_detection.gold.vw_high_risk_alerts
+    vw_shap_top_features: fraud_detection.gold.vw_shap_top_features
+
+model_registry:
+  name: fraud_detection.ml_results.fraud_detection_xgboost
+  stage: Production
+
+mlflow:
+  experiment: /Shared/fraud_detection/xgboost_training
